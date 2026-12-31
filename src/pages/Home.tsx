@@ -17,7 +17,6 @@ import {
   Clock,
   Settings
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
 
 const features = [
   {
@@ -115,7 +114,6 @@ const keyboardLayouts = [
 ];
 
 export default function Home() {
-  useApp();
 
   return (
     <div className="overflow-hidden">
