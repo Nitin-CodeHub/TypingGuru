@@ -121,24 +121,10 @@ const transliterationMap: Record<string, string> = {
   ' ': ' ', '\n': '\n'
 };
 
-// Matras (vowel signs)
-const matraMap: Record<string, string> = {
-  'aa': 'ा', 'a': 'ा', 'A': 'ा',
-  'i': 'ि', 'I': 'ी', 'ii': 'ी', 'ee': 'ी',
-  'u': 'ु', 'U': 'ू', 'uu': 'ू', 'oo': 'ू',
-  'e': 'े', 'E': 'े',
-  'ai': 'ै', 'ei': 'ै',
-  'o': 'ो', 'O': 'ो',
-  'au': 'ौ', 'ou': 'ौ',
-  'am': 'ं', 'an': 'ं', 'ah': 'ः',
-  'ri': 'ृ'
-};
-
 // Transliterate English to Hindi
 export function transliterateToHindi(text: string): string {
   let result = '';
   let i = 0;
-  const lowerText = text.toLowerCase();
   
   while (i < text.length) {
     let matched = false;

@@ -6,7 +6,6 @@ import {
   Copy, 
   CheckCircle2,
   Type,
-  Keyboard,
   BookOpen,
   RefreshCw,
   Info

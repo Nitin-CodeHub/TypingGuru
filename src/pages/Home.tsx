@@ -5,10 +5,8 @@ import {
   Zap, 
   Target, 
   Award, 
-  TrendingUp, 
   Users, 
   Globe, 
-  BookOpen,
   FileText,
   BarChart3,
   ArrowRight,
@@ -19,7 +17,6 @@ import {
   Clock,
   Settings
 } from 'lucide-react';
-import { useApp } from '../context/AppContext';
 
 const features = [
   {
@@ -117,7 +114,6 @@ const keyboardLayouts = [
 ];
 
 export default function Home() {
-  const { progress } = useApp();
 
   return (
     <div className="overflow-hidden">
