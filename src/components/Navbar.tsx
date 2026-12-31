@@ -12,8 +12,7 @@ import {
   Home, 
   BookOpen, 
   FileText,
-  Wrench,
-  Settings
+  Wrench
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
