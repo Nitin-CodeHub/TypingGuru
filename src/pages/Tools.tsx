@@ -6,10 +6,8 @@ import {
   Copy, 
   CheckCircle2,
   Type,
-  FileText,
   Keyboard,
   BookOpen,
-  ExternalLink,
   RefreshCw,
   Info
 } from 'lucide-react';
