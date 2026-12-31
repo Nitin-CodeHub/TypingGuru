@@ -274,6 +274,7 @@ export default function Practice() {
           {/* Duration Select */}
           <div className="relative">
             <select
+              disabled={Boolean(examMode)}
               value={duration}
               onChange={(e) => { const nextDuration = Number(e.target.value) as Duration; setDuration(nextDuration); resetTest(nextDuration); }}
               className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 sm:px-4 py-2.5 pr-10 text-sm font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
