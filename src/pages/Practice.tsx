@@ -17,7 +17,7 @@ import {
   Download
 } from 'lucide-react';
 import { useApp, Language, HindiKeyboardLayout, FontType } from '../context/AppContext';
-import { TypingEngine, typingEngine } from '../lib/typingEngine';
+import { typingEngine } from '../lib/typingEngine';
 import { hindiLayouts, englishLayouts } from '../lib/keyboardLayouts';
 import { fontNames, fontNamesHindi } from '../lib/fontConverter';
 import VisualKeyboard from '../components/VisualKeyboard';
@@ -66,9 +66,8 @@ export default function Practice() {
     } else if (timeLeft === 0 && isActive) {
       handleFinish();
     }
-    
     return () => clearInterval(interval);
-  }, [isActive, isPaused, timeLeft]);
+  }, [isActive, isPaused, timeLeft, handleFinish]);
 
   // Track current key
   useEffect(() => {
@@ -125,10 +124,13 @@ export default function Practice() {
     typingEngine.reset();
   };
 
-  const handleFinish = () => {
+  const handleFinish = useCallback(() => {
+    if (!isActive) return;
+    typingEngine.finish();
     setIsActive(false);
+    setIsPaused(false);
     const engineStats = typingEngine.getStats();
-    const timeElapsed = duration * 60 - timeLeft;
+    const timeElapsed = engineStats.timeElapsed;
     
     setStats({
       wpm: engineStats.wpm,
@@ -141,7 +143,7 @@ export default function Practice() {
       language,
       wpm: engineStats.wpm,
       accuracy: engineStats.accuracy,
-      duration: Math.ceil(timeElapsed / 60),
+      duration: Math.round((timeElapsed / 60) * 100) / 100,
       errors: engineStats.incorrectChars,
       correctChars: engineStats.correctChars,
       totalChars: engineStats.totalChars,
@@ -149,14 +151,15 @@ export default function Practice() {
     });
     
     setShowResults(true);
-  };
+  }, [addResult, duration, isActive, language, timeLeft]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (!isActive || isPaused) return;
-    const newText = e.target.value;
+    const newText = e.target.value.slice(0, text.length);
     setTypedText(newText);
-    
-    // Update stats
+    typingEngine.setTypedText(newText);
+
+    // Update stats from the synchronized input value.
     const engineStats = typingEngine.getStats();
     setStats({
       wpm: engineStats.wpm,
@@ -166,9 +169,7 @@ export default function Practice() {
     });
     
     // Check if completed
-    if (newText.length >= text.length) {
-      handleFinish();
-    }
+    if (newText.length >= text.length) handleFinish();
   };
 
   const formatTime = (seconds: number): string => {
