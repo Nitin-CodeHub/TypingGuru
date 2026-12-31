@@ -507,7 +507,7 @@ export default function Practice() {
 
                 <div className="flex gap-3">
                   <button
-                    onClick={resetTest}
+                    onClick={() => resetTest()}
                     className="flex-1 py-3 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold hover:scale-[1.02] transition-all"
                   >
                     Try Again
