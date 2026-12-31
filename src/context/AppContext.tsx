@@ -165,7 +165,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         averageWpm: Math.round((prev.averageWpm * prev.totalTests + result.wpm) / nextCount),
         averageAccuracy: Math.round((prev.averageAccuracy * prev.totalTests + result.accuracy) / nextCount),
         bestWpm: Math.max(prev.bestWpm, result.wpm),
-        streak: calculateStreak(prev.lastPractice, today),
+        streak: calculateStreak(prev.lastPractice, prev.streak, today),
         lastPractice: today,
         results: newResults,
         weeklyData
@@ -201,18 +201,15 @@ function toDateKey(date: Date): string {
   return `${year}-${month}-${day}`;
 }
 
-function calculateStreak(lastPractice: string | null, today: string): number {
+function calculateStreak(lastPractice: string | null, previousStreak: number, today: string): number {
   if (!lastPractice) return 1;
   // Older versions stored a full ISO timestamp; normalize both formats.
   const lastDate = lastPractice.includes('T') ? toDateKey(new Date(lastPractice)) : lastPractice;
   const yesterdayDate = new Date(`${today}T12:00:00`);
   yesterdayDate.setDate(yesterdayDate.getDate() - 1);
   const yesterday = toDateKey(yesterdayDate);
-  if (lastDate === today) return 1;
-  if (lastDate === yesterday) {
-    const savedStreak = Number.isFinite(lastDate.length) ? 1 : 1;
-    return Math.max(1, savedStreak);
-  }
+  if (lastDate === today) return Math.max(1, previousStreak);
+  if (lastDate === yesterday) return Math.max(1, previousStreak) + 1;
   return 1;
 }
 
