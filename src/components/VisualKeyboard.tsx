@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { hindiLayouts, englishLayouts, fingerColors, fingerLabels } from '../lib/keyboardLayouts';
-import { useApp, Language, HindiKeyboardLayout } from '../context/AppContext';
+import { useApp, HindiKeyboardLayout } from '../context/AppContext';
 import { useState } from 'react';
 
 interface VisualKeyboardProps {
