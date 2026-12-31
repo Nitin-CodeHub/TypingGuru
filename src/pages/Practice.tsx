@@ -8,19 +8,14 @@ import {
   Keyboard, 
   Clock, 
   Target,
-  CheckCircle2,
-  AlertCircle,
   Languages,
   ChevronDown,
-  Settings,
   Gauge,
   TrendingUp,
-  Download
 } from 'lucide-react';
 import { useApp, HindiKeyboardLayout, FontType } from '../context/AppContext';
 import { typingEngine } from '../lib/typingEngine';
-import { hindiLayouts, englishLayouts } from '../lib/keyboardLayouts';
-import { fontNames, fontNamesHindi } from '../lib/fontConverter';
+import { fontNames } from '../lib/fontConverter';
 import VisualKeyboard from '../components/VisualKeyboard';
 import StatsCard from '../components/StatsCard';
 import { englishParagraphs, hindiParagraphs } from '../lib/typingData';
@@ -45,7 +40,6 @@ export default function Practice() {
   const [isActive, setIsActive] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [timeLeft, setTimeLeft] = useState(duration * 60);
-  const [showSettings, setShowSettings] = useState(false);
   const [showKeyboard, setShowKeyboard] = useState(true);
   const [currentKey, setCurrentKey] = useState<string | null>(null);
   const [stats, setStats] = useState({ wpm: 0, accuracy: 0, errors: 0, consistency: 0 });
