@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Play, 
@@ -25,11 +26,20 @@ import StatsCard from '../components/StatsCard';
 import { englishParagraphs, hindiParagraphs } from '../lib/typingData';
 
 type Duration = 1 | 2 | 5 | 10 | 15;
+const examSettings: Record<string, { duration: Duration; minWpm: number; minAccuracy: number }> = {
+  ssc: { duration: 10, minWpm: 35, minAccuracy: 90 },
+  cpct: { duration: 15, minWpm: 30, minAccuracy: 85 },
+  dataEntry: { duration: 10, minWpm: 25, minAccuracy: 92 },
+  government: { duration: 10, minWpm: 30, minAccuracy: 90 }
+};
 
 export default function Practice() {
+  const location = useLocation();
+  const examMode = (location.state as { examMode?: string } | null)?.examMode;
+  const examConfig = examMode ? examSettings[examMode] : undefined;
   const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, fontType, setFontType, addResult, progress } = useApp();
   
-  const [duration, setDuration] = useState<Duration>(2);
+  const [duration, setDuration] = useState<Duration>(examConfig?.duration ?? 2);
   const [text, setText] = useState('');
   const [typedText, setTypedText] = useState('');
   const [isActive, setIsActive] = useState(false);
@@ -67,7 +77,7 @@ export default function Practice() {
       handleFinish();
     }
     return () => clearInterval(interval);
-  }, [isActive, isPaused, timeLeft, handleFinish]);
+  }, [isActive, isPaused, timeLeft]);
 
   // Track current key
   useEffect(() => {
@@ -141,6 +151,7 @@ export default function Practice() {
     
     addResult({
       language,
+      examType: examMode,
       wpm: engineStats.wpm,
       accuracy: engineStats.accuracy,
       duration: Math.round((timeElapsed / 60) * 100) / 100,
@@ -151,7 +162,7 @@ export default function Practice() {
     });
     
     setShowResults(true);
-  }, [addResult, duration, isActive, language, timeLeft]);
+  }, [addResult, examMode, isActive, language]);
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (!isActive || isPaused) return;
