@@ -27,7 +27,7 @@ const examTypes = [
     minWpm: 35,
     minAccuracy: 90,
     description: 'Staff Selection Commission',
-    features: ['Real SSC pattern', '10-minute test', 'Both languages', 'Official standards']
+    features: ['Timed typing practice', '10-minute session', 'Speed and accuracy tracking', 'Practice benchmark only']
   },
   {
     id: 'cpct',
@@ -39,7 +39,7 @@ const examTypes = [
     minWpm: 30,
     minAccuracy: 85,
     description: 'Computer Proficiency Test',
-    features: ['CPCT syllabus', '15-minute test', 'Proficiency test', 'State exams']
+    features: ['Timed typing practice', '15-minute session', 'Speed and accuracy tracking', 'Practice benchmark only']
   },
   {
     id: 'dataEntry',
@@ -51,7 +51,7 @@ const examTypes = [
     minWpm: 25,
     minAccuracy: 92,
     description: 'Data Entry Operator',
-    features: ['High accuracy focus', '10-minute test', 'Data entry jobs', 'Speed + Precision']
+    features: ['Accuracy-focused practice', '10-minute session', 'Speed and precision', 'Practice benchmark only']
   },
   {
     id: 'government',
@@ -63,7 +63,7 @@ const examTypes = [
     minWpm: 30,
     minAccuracy: 90,
     description: 'Various Government Jobs',
-    features: ['General pattern', '10-minute test', 'Multiple exams', 'Standard criteria']
+    features: ['Timed typing practice', '10-minute session', 'Speed and accuracy tracking', 'Practice benchmark only']
   }
 ];
 
@@ -257,10 +257,10 @@ export default function Exam() {
         >
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
             {[
-              { value: '10K+', label: 'Exams Taken', labelHindi: 'परीक्षा दी' },
-              { value: '92%', label: 'Pass Rate', labelHindi: 'उत्तीर्ण दर' },
-              { value: '4.8', label: 'User Rating', labelHindi: 'रेटिंग' },
-              { value: '24/7', label: 'Available', labelHindi: 'उपलब्ध' }
+              { value: '4', label: 'Practice modes', labelHindi: 'अभ्यास मोड' },
+              { value: '2', label: 'Languages', labelHindi: 'भाषाएँ' },
+              { value: 'Local', label: 'Progress storage', labelHindi: 'स्थानीय सेव' },
+              { value: 'Free', label: 'Practice access', labelHindi: 'निःशुल्क अभ्यास' }
             ].map((stat, i) => (
               <div key={i}>
                 <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400">{stat.value}</div>
