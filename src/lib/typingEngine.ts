@@ -61,6 +61,11 @@ export class TypingEngine {
     this.totalPauseTime = 0;
   }
 
+  appendText(text: string): void {
+    if (!this.session || this.isPaused || this.session.isComplete || !text) return;
+    this.session.originalText += text;
+  }
+
   // Reconcile the complete controlled-input value. This avoids counting a
   // backspace as a character and correctly handles paste/selection/IME input.
   setTypedText(value: string): void {
