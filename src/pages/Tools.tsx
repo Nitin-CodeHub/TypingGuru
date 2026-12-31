@@ -176,7 +176,6 @@ export default function Tools() {
               <div className="flex flex-wrap items-center justify-center gap-3 mt-5">
                 <button
                   onClick={handleConvert}
-                  disabled={activeTool === 'unicode'}
                   className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 hover:scale-105 transition-all"
                 >
                   <ArrowRightLeft className="w-4 h-4" />
