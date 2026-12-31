@@ -65,19 +65,6 @@ export default function Practice() {
     setText(getRandomText());
   }, [getRandomText]);
 
-  // Timer
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    
-    if (isActive && !isPaused && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(prev => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isActive) {
-      handleFinish();
-    }
-    return () => clearInterval(interval);
-  }, [isActive, isPaused, timeLeft]);
 
   // Track current key
   useEffect(() => {
@@ -124,10 +111,10 @@ export default function Practice() {
     inputRef.current?.focus();
   };
 
-  const resetTest = () => {
+  const resetTest = (nextDuration: Duration = duration) => {
     setIsActive(false);
     setIsPaused(false);
-    setTimeLeft(duration * 60);
+    setTimeLeft(nextDuration * 60);
     setTypedText('');
     setText(getRandomText());
     setShowResults(false);
@@ -163,6 +150,22 @@ export default function Practice() {
     
     setShowResults(true);
   }, [addResult, examMode, isActive, language]);
+
+
+  // Timer
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    
+    if (isActive && !isPaused && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft(prev => prev - 1);
+      }, 1000);
+    } else if (timeLeft === 0 && isActive) {
+      handleFinish();
+    }
+    return () => clearInterval(interval);
+  }, [isActive, isPaused, timeLeft]);
+
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (!isActive || isPaused) return;
@@ -270,7 +273,7 @@ export default function Practice() {
           <div className="relative">
             <select
               value={duration}
-              onChange={(e) => { setDuration(Number(e.target.value) as Duration); resetTest(); }}
+              onChange={(e) => { const nextDuration = Number(e.target.value) as Duration; setDuration(nextDuration); resetTest(nextDuration); }}
               className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 sm:px-4 py-2.5 pr-10 text-sm font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value={1}>1 min</option>
