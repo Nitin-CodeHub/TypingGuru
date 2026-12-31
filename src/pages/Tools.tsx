@@ -13,7 +13,7 @@ import {
   RefreshCw,
   Info
 } from 'lucide-react';
-import { transliterateToHindi, krutiDevToUnicode, unicodeToKrutiDev, fontNames, fontNamesHindi, FontType } from '../lib/fontConverter';
+import { transliterateToHindi } from '../lib/fontConverter';
 
 const tools = [
   {
