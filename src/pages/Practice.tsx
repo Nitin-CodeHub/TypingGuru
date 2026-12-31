@@ -431,7 +431,7 @@ export default function Practice() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={resetTest}
+              onClick={() => resetTest()}
               className="flex items-center gap-2 px-6 sm:px-8 py-3 rounded-xl bg-white dark:bg-slate-700 text-slate-700 dark:text-white font-semibold border border-slate-200 dark:border-slate-600"
             >
               <RotateCcw className="w-5 h-5" />
