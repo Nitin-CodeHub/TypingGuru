@@ -171,6 +171,13 @@ export default function Practice() {
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (!isActive || isPaused) return;
     const newText = e.target.value.slice(0, text.length);
+    // Exam sessions are time-based: append another passage instead of ending
+    // early when the current passage is completed.
+    if (examMode && newText.length >= text.length) {
+      const nextPassage = getRandomText();
+      typingEngine.appendText(nextPassage);
+      setText(currentText => currentText + nextPassage);
+    }
     setTypedText(newText);
     typingEngine.setTypedText(newText);
 
@@ -184,7 +191,7 @@ export default function Practice() {
     });
     
     // Check if completed
-    if (newText.length >= text.length) handleFinish();
+    if (!examMode && newText.length >= text.length) handleFinish();
   };
 
   const formatTime = (seconds: number): string => {
