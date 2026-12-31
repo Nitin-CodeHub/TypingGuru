@@ -1,0 +1,61 @@
+name: Dependency and test remediation
+
+on:
+  push:
+    branches: ["fix/production-readiness-remediation"]
+    paths:
+      - ".github/workflows/dependency-remediation.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  remediate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout remediation branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/production-readiness-remediation
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Apply compatible dependency security fixes
+        run: npm audit fix
+
+      - name: Add Vitest and test command
+        run: |
+          npm install --save-dev vitest
+          npm pkg set 'scripts.test=vitest run'
+
+      - name: Clean install
+        run: npm ci
+
+      - name: Type-check and production build
+        run: npm run build
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Run automated tests
+        run: npm test
+
+      - name: Enforce clean dependency audit
+        run: npm audit --audit-level=low
+
+      - name: Commit verified dependency and test setup
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No dependency manifest changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json
+          git commit -m "Remediate npm vulnerabilities and add automated tests"
+          git push origin HEAD:fix/production-readiness-remediation
