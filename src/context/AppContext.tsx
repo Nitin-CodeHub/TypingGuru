@@ -14,6 +14,7 @@ interface TypingResult {
   duration: number;
   errors: number;
   examType?: string;
+  examPassed?: boolean;
   correctChars: number;
   totalChars: number;
   consistency: number;
