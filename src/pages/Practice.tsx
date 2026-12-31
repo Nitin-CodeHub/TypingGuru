@@ -56,6 +56,8 @@ export default function Practice() {
 
   // Initialize text
   useEffect(() => {
+    // The selected language is external state for this component; refresh the passage when it changes.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setText(getRandomText());
   }, [getRandomText]);
 
@@ -156,6 +158,8 @@ export default function Practice() {
         setTimeLeft(prev => prev - 1);
       }, 1000);
     } else if (timeLeft === 0 && isActive) {
+      // Finishing is a timer-driven side effect and must run when the countdown reaches zero.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       handleFinish();
     }
     return () => clearInterval(interval);
