@@ -17,7 +17,7 @@ import {
   TrendingUp,
   Download
 } from 'lucide-react';
-import { useApp, Language, HindiKeyboardLayout, FontType } from '../context/AppContext';
+import { useApp, HindiKeyboardLayout, FontType } from '../context/AppContext';
 import { typingEngine } from '../lib/typingEngine';
 import { hindiLayouts, englishLayouts } from '../lib/keyboardLayouts';
 import { fontNames, fontNamesHindi } from '../lib/fontConverter';
@@ -37,7 +37,7 @@ export default function Practice() {
   const location = useLocation();
   const examMode = (location.state as { examMode?: string } | null)?.examMode;
   const examConfig = examMode ? examSettings[examMode] : undefined;
-  const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, fontType, setFontType, addResult, progress } = useApp();
+  const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, fontType, setFontType, addResult } = useApp();
   
   const [duration, setDuration] = useState<Duration>(examConfig?.duration ?? 2);
   const [text, setText] = useState('');
