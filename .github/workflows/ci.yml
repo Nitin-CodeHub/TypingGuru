@@ -15,14 +15,59 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
+
       - name: Install dependencies
+        id: install
         run: npm ci
-      - name: Type-check and build
+
+      - name: Type-check and production build
         run: npm run build
+
       - name: Lint
+        if: always() && steps.install.outcome == 'success'
         run: npm run lint
+
+      - name: Run automated tests when configured
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          if node -e "process.exit(require('./package.json').scripts?.test ? 0 : 1)"; then
+            npm test -- --run
+          else
+            echo "No test script is configured; automated test execution is not available."
+          fi
+
+      - name: Generate dependency audit report
+        if: always() && steps.install.outcome == 'success'
+        shell: bash
+        run: |
+          npm audit --json > npm-audit.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            const audit = JSON.parse(fs.readFileSync("npm-audit.json", "utf8"));
+            console.log("Dependency vulnerability summary:", JSON.stringify(audit.metadata?.vulnerabilities ?? {}, null, 2));
+            for (const [name, item] of Object.entries(audit.vulnerabilities ?? {})) {
+              console.log(JSON.stringify({
+                name,
+                severity: item.severity,
+                isDirect: item.isDirect,
+                range: item.range,
+                fixAvailable: item.fixAvailable
+              }));
+            }
+          '
+
+      - name: Upload dependency audit report
+        if: always() && steps.install.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: npm-audit-report
+          path: npm-audit.json
+          if-no-files-found: warn
+          retention-days: 14
