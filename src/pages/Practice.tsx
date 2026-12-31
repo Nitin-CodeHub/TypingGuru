@@ -164,7 +164,7 @@ export default function Practice() {
       handleFinish();
     }
     return () => clearInterval(interval);
-  }, [isActive, isPaused, timeLeft]);
+  }, [handleFinish, isActive, isPaused, timeLeft]);
 
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
