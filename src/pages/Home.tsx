@@ -5,10 +5,8 @@ import {
   Zap, 
   Target, 
   Award, 
-  TrendingUp, 
   Users, 
   Globe, 
-  BookOpen,
   FileText,
   BarChart3,
   ArrowRight,
@@ -117,7 +115,7 @@ const keyboardLayouts = [
 ];
 
 export default function Home() {
-  const { progress } = useApp();
+  useApp();
 
   return (
     <div className="overflow-hidden">
