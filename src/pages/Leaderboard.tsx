@@ -9,7 +9,6 @@ import {
   Target,
   Award,
   Users,
-  Star
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
