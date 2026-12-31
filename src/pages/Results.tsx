@@ -5,14 +5,10 @@ import {
   Award, 
   Download, 
   Printer, 
-  Share2, 
   Trophy,
-  Target,
   Calendar,
   Clock,
   Play,
-  TrendingUp,
-  FileText
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
