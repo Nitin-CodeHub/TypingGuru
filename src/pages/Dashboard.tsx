@@ -10,7 +10,6 @@ import {
   Trophy,
   ArrowUpRight,
   Play,
-  BarChart3,
   Zap,
   AlertCircle
 } from 'lucide-react';
