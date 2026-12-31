@@ -11,9 +11,6 @@ import {
   CheckCircle2,
   Play,
   Shield,
-  BookOpen,
-  BarChart3,
-  Globe
 } from 'lucide-react';
 
 const examTypes = [
