@@ -1,4 +1,5 @@
-// Advanced Real-time Typing Engine
+// Reliable typing session engine. Input is synchronized from the textarea so
+// paste, backspace, selection replacement and IME composition are measured correctly.
 
 export interface TypingSession {
   id: string;
@@ -10,7 +11,6 @@ export interface TypingSession {
   keyEvents: KeyEvent[];
   isComplete: boolean;
 }
-
 export interface KeyEvent {
   key: string;
   timestamp: number;
@@ -18,7 +18,6 @@ export interface KeyEvent {
   expectedChar: string;
   position: number;
 }
-
 export interface TypingStats {
   wpm: number;
   rawWpm: number;
@@ -33,7 +32,6 @@ export interface TypingStats {
   burstSpeed: number[];
   averageBurstSpeed: number;
 }
-
 export interface CharacterStats {
   char: string;
   correct: number;
@@ -43,24 +41,13 @@ export interface CharacterStats {
 
 export class TypingEngine {
   private session: TypingSession | null = null;
-  private startTime: number = 0;
-  private typedText: string = '';
-  private keyEvents: KeyEvent[] = [];
-  private isPaused: boolean = false;
-  private pauseTime: number = 0;
-  private totalPauseTime: number = 0;
-  private burstInterval: number = 5000; // 5 seconds
-  private burstSpeeds: number[] = [];
-  private lastBurstTime: number = 0;
-  private burstChars: number = 0;
-
-  constructor() {
-    this.reset();
-  }
+  private isPaused = false;
+  private pauseTime = 0;
+  private totalPauseTime = 0;
 
   startSession(text: string, language: 'english' | 'hindi'): void {
     this.session = {
-      id: crypto.randomUUID(),
+      id: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
       startTime: Date.now(),
       endTime: null,
       language,
@@ -69,172 +56,148 @@ export class TypingEngine {
       keyEvents: [],
       isComplete: false
     };
-    this.startTime = Date.now();
-    this.typedText = '';
-    this.keyEvents = [];
     this.isPaused = false;
+    this.pauseTime = 0;
     this.totalPauseTime = 0;
-    this.burstSpeeds = [];
-    this.lastBurstTime = Date.now();
-    this.burstChars = 0;
+  }
+
+  // Reconcile the complete controlled-input value. This avoids counting a
+  // backspace as a character and correctly handles paste/selection/IME input.
+  setTypedText(value: string): void {
+    if (!this.session || this.isPaused || this.session.isComplete) return;
+    const next = value.slice(0, this.session.originalText.length);
+    const previous = this.session.typedText;
+    let commonPrefix = 0;
+    while (
+      commonPrefix < previous.length &&
+      commonPrefix < next.length &&
+      previous[commonPrefix] === next[commonPrefix]
+    ) commonPrefix++;
+
+    const events = this.session.keyEvents.slice(0, commonPrefix);
+    const now = Date.now();
+    for (let position = commonPrefix; position < next.length; position++) {
+      const key = next[position];
+      const expectedChar = this.session.originalText[position] ?? '';
+      events.push({
+        key,
+        timestamp: now,
+        isCorrect: key === expectedChar,
+        expectedChar,
+        position
+      });
+    }
+
+    this.session.typedText = next;
+    this.session.keyEvents = events;
+    if (next.length >= this.session.originalText.length) this.finish();
   }
 
   processKey(key: string): { isCorrect: boolean; expectedChar: string | null; isComplete: boolean } {
-    if (!this.session || this.isPaused) {
+    if (!this.session || this.isPaused || this.session.isComplete) {
       return { isCorrect: false, expectedChar: null, isComplete: false };
     }
-
-    const position = this.typedText.length;
-    const expectedChar = this.session.originalText[position] || '';
-    const isCorrect = key === expectedChar;
-
-    // Record key event
-    const keyEvent: KeyEvent = {
-      key,
-      timestamp: Date.now(),
-      isCorrect,
+    const position = this.session.typedText.length;
+    const expectedChar = this.session.originalText[position] ?? '';
+    this.setTypedText(this.session.typedText + key);
+    return {
+      isCorrect: key === expectedChar,
       expectedChar,
-      position
+      isComplete: Boolean(this.session?.isComplete)
     };
-    this.keyEvents.push(keyEvent);
-
-    // Update typed text
-    this.typedText += key;
-
-    // Track burst speed
-    this.burstChars++;
-    const now = Date.now();
-    if (now - this.lastBurstTime >= this.burstInterval) {
-      const burstWpm = Math.round((this.burstChars / 5) / ((now - this.lastBurstTime) / 60000));
-      this.burstSpeeds.push(burstWpm);
-      this.lastBurstTime = now;
-      this.burstChars = 0;
-    }
-
-    // Check if complete
-    const isComplete = this.typedText.length >= this.session.originalText.length;
-
-    if (isComplete) {
-      this.session.endTime = Date.now();
-      this.session.typedText = this.typedText;
-      this.session.keyEvents = this.keyEvents;
-      this.session.isComplete = true;
-    }
-
-    return { isCorrect, expectedChar, isComplete };
   }
 
   backspace(): void {
-    if (this.typedText.length > 0) {
-      this.typedText = this.typedText.slice(0, -1);
+    if (this.session && !this.isPaused && !this.session.isComplete) {
+      this.setTypedText(this.session.typedText.slice(0, -1));
     }
   }
 
   pause(): void {
-    if (!this.isPaused) {
+    if (this.session && !this.isPaused && !this.session.isComplete) {
       this.isPaused = true;
       this.pauseTime = Date.now();
     }
   }
 
   resume(): void {
-    if (this.isPaused) {
+    if (this.session && this.isPaused) {
       this.isPaused = false;
       this.totalPauseTime += Date.now() - this.pauseTime;
     }
   }
 
+  finish(): void {
+    if (!this.session || this.session.endTime !== null) return;
+    this.session.endTime = Date.now();
+    this.session.isComplete = true;
+  }
+
   reset(): void {
     this.session = null;
-    this.startTime = 0;
-    this.typedText = '';
-    this.keyEvents = [];
     this.isPaused = false;
+    this.pauseTime = 0;
     this.totalPauseTime = 0;
-    this.burstSpeeds = [];
-    this.lastBurstTime = 0;
-    this.burstChars = 0;
   }
 
   getTypedText(): string {
-    return this.typedText;
+    return this.session?.typedText ?? '';
   }
 
   getStats(): TypingStats {
-    if (!this.session) {
-      return this.getEmptyStats();
-    }
+    if (!this.session) return this.getEmptyStats();
 
-    const effectiveTime = (Date.now() - this.startTime - this.totalPauseTime) / 1000;
-    const correctChars = this.keyEvents.filter(e => e.isCorrect).length;
-    const incorrectChars = this.keyEvents.filter(e => !e.isCorrect).length;
-    const totalChars = this.typedText.length;
-    const totalKeystrokes = this.keyEvents.length;
-
-    // Calculate WPM (words = characters / 5)
-    const words = correctChars / 5;
-    const minutes = effectiveTime / 60;
-    const wpm = minutes > 0 ? Math.round(words / minutes) : 0;
-
-    // Raw WPM (including errors)
-    const rawWords = totalChars / 5;
-    const rawWpm = minutes > 0 ? Math.round(rawWords / minutes) : 0;
-
-    // Accuracy
-    const accuracy = totalChars > 0 ? Math.round((correctChars / this.session.originalText.length) * 100) : 0;
-
-    // Error rate
+    const now = this.session.endTime ?? (this.isPaused ? this.pauseTime : Date.now());
+    const elapsedMs = Math.max(0, now - this.session.startTime - this.totalPauseTime);
+    const minutes = elapsedMs / 60000;
+    const events = this.session.keyEvents;
+    const correctChars = events.filter(event => event.isCorrect).length;
+    const incorrectChars = events.length - correctChars;
+    const totalChars = events.length;
+    const rawWpm = minutes > 0 ? Math.round((totalChars / 5) / minutes) : 0;
+    const wpm = minutes > 0 ? Math.round((correctChars / 5) / minutes) : 0;
+    const accuracy = totalChars > 0 ? Math.round((correctChars / totalChars) * 100) : 0;
     const errorRate = totalChars > 0 ? Math.round((incorrectChars / totalChars) * 100) : 0;
 
-    // Consistency (based on burst speeds)
-    const consistency = this.calculateConsistency();
-
-    // Average burst speed
-    const averageBurstSpeed = this.burstSpeeds.length > 0
-      ? Math.round(this.burstSpeeds.reduce((a, b) => a + b, 0) / this.burstSpeeds.length)
+    const windows = new Map<number, number>();
+    for (const event of events) {
+      const bucket = Math.floor((event.timestamp - this.session.startTime) / 5000);
+      windows.set(bucket, (windows.get(bucket) ?? 0) + 1);
+    }
+    const burstSpeed = [...windows.values()].map(count => Math.round((count / 5) * 12));
+    const averageBurstSpeed = burstSpeed.length
+      ? Math.round(burstSpeed.reduce((sum, speed) => sum + speed, 0) / burstSpeed.length)
       : wpm;
+    const mean = averageBurstSpeed;
+    const variance = burstSpeed.length > 1
+      ? burstSpeed.reduce((sum, speed) => sum + (speed - mean) ** 2, 0) / burstSpeed.length
+      : 0;
+    const consistency = burstSpeed.length > 1 && mean > 0
+      ? Math.max(0, Math.min(100, Math.round(100 - (Math.sqrt(variance) / mean) * 100)))
+      : 100;
 
     return {
-      wpm,
-      rawWpm,
-      accuracy: Math.min(accuracy, 100),
-      errorRate,
-      correctChars,
-      incorrectChars,
-      totalChars,
-      totalKeystrokes,
-      timeElapsed: Math.floor(effectiveTime),
-      consistency,
-      burstSpeed: this.burstSpeeds,
-      averageBurstSpeed
+      wpm, rawWpm, accuracy, errorRate, correctChars, incorrectChars,
+      totalChars, totalKeystrokes: totalChars, timeElapsed: Math.floor(elapsedMs / 1000),
+      consistency, burstSpeed, averageBurstSpeed
     };
   }
 
   getCharacterStats(): CharacterStats[] {
-    const charStats: Record<string, CharacterStats> = {};
-
-    for (const event of this.keyEvents) {
-      if (!charStats[event.expectedChar]) {
-        charStats[event.expectedChar] = {
-          char: event.expectedChar,
-          correct: 0,
-          incorrect: 0,
-          averageTime: 0
-        };
-      }
-
-      if (event.isCorrect) {
-        charStats[event.expectedChar].correct++;
-      } else {
-        charStats[event.expectedChar].incorrect++;
-      }
+    if (!this.session) return [];
+    const stats: Record<string, CharacterStats> = {};
+    for (const event of this.session.keyEvents) {
+      const item = stats[event.expectedChar] ??= {
+        char: event.expectedChar, correct: 0, incorrect: 0, averageTime: 0
+      };
+      if (event.isCorrect) item.correct++;
+      else item.incorrect++;
     }
-
-    return Object.values(charStats);
+    return Object.values(stats);
   }
 
   isSessionActive(): boolean {
-    return this.session !== null && !this.session.isComplete;
+    return Boolean(this.session && !this.session.isComplete);
   }
 
   isPausedSession(): boolean {
@@ -243,33 +206,11 @@ export class TypingEngine {
 
   private getEmptyStats(): TypingStats {
     return {
-      wpm: 0,
-      rawWpm: 0,
-      accuracy: 0,
-      errorRate: 0,
-      correctChars: 0,
-      incorrectChars: 0,
-      totalChars: 0,
-      totalKeystrokes: 0,
-      timeElapsed: 0,
-      consistency: 100,
-      burstSpeed: [],
-      averageBurstSpeed: 0
+      wpm: 0, rawWpm: 0, accuracy: 0, errorRate: 0, correctChars: 0,
+      incorrectChars: 0, totalChars: 0, totalKeystrokes: 0, timeElapsed: 0,
+      consistency: 100, burstSpeed: [], averageBurstSpeed: 0
     };
-  }
-
-  private calculateConsistency(): number {
-    if (this.burstSpeeds.length < 2) return 100;
-
-    const mean = this.burstSpeeds.reduce((a, b) => a + b, 0) / this.burstSpeeds.length;
-    const variance = this.burstSpeeds.reduce((sum, speed) => sum + Math.pow(speed - mean, 2), 0) / this.burstSpeeds.length;
-    const stdDev = Math.sqrt(variance);
-    
-    // Convert to percentage (lower std dev = higher consistency)
-    const consistencyPercent = Math.max(0, Math.min(100, 100 - (stdDev / mean) * 100));
-    return Math.round(consistencyPercent);
   }
 }
 
-// Singleton instance
 export const typingEngine = new TypingEngine();
