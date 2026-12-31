@@ -27,8 +27,8 @@ export default function Dashboard() {
       label: 'Average WPM',
       labelHindi: 'औसत डब्ल्यूपीएम',
       value: progress.averageWpm || 0,
-      trend: 'up' as const,
-      trendValue: '+5',
+      trend: 'neutral' as const,
+      trendValue: '—',
       color: 'from-indigo-500 to-purple-600'
     },
     {
@@ -36,8 +36,8 @@ export default function Dashboard() {
       label: 'Accuracy',
       labelHindi: 'सटीकता',
       value: `${progress.averageAccuracy || 0}%`,
-      trend: 'up' as const,
-      trendValue: '+2%',
+      trend: 'neutral' as const,
+      trendValue: '—',
       color: 'from-emerald-500 to-teal-600'
     },
     {
@@ -45,8 +45,8 @@ export default function Dashboard() {
       label: 'Total Minutes',
       labelHindi: 'कुल मिनट',
       value: progress.totalMinutes,
-      trend: 'up' as const,
-      trendValue: '+15',
+      trend: 'neutral' as const,
+      trendValue: '—',
       color: 'from-orange-500 to-red-600'
     },
     {

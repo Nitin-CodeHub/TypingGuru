@@ -9,7 +9,6 @@ import {
   Target,
   Award,
   Users,
-  Star
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -27,62 +26,45 @@ type LeaderboardEntry = {
   isYou?: boolean;
 };
 
-// Generate sample leaderboard data
-const generateLeaderboard = (userWpm: number, userAccuracy: number): LeaderboardEntry[] => {
-  const names = [
-    { name: 'Priya Sharma', nameHindi: 'प्रिया शर्मा', avatar: 'PS' },
-    { name: 'Rahul Kumar', nameHindi: 'राहुल कुमार', avatar: 'RK' },
-    { name: 'Anjali Singh', nameHindi: 'अंजलि सिंह', avatar: 'AS' },
-    { name: 'Vikram Patel', nameHindi: 'विक्रम पटेल', avatar: 'VP' },
-    { name: 'Sneha Gupta', nameHindi: 'स्नेहा गुप्ता', avatar: 'SG' },
-    { name: 'Amit Verma', nameHindi: 'अमित वर्मा', avatar: 'AV' },
-    { name: 'Pooja Yadav', nameHindi: 'पूजा यादव', avatar: 'PY' },
-    { name: 'Ravi Shankar', nameHindi: 'रवि शंकर', avatar: 'RS' },
-    { name: 'Neha Joshi', nameHindi: 'नेहा जोशी', avatar: 'NJ' },
-    { name: 'Suresh Raina', nameHindi: 'सुरेश रैना', avatar: 'SR' },
-  ];
-
-  const entries = names.map((n, i) => ({
-    rank: i + 1,
-    ...n,
-    wpm: Math.max(25, 68 - i * 2 + Math.floor(Math.random() * 5)),
-    accuracy: Math.max(85, 98 - i),
-    tests: Math.floor(Math.random() * 300) + 100,
-    streak: Math.floor(Math.random() * 15) + 1
-  }));
-
-  // Add user entry
-  if (userWpm > 0) {
-    const userEntry: LeaderboardEntry = {
-      rank: 0,
-      name: 'You',
-      nameHindi: 'आप',
-      wpm: userWpm,
-      accuracy: userAccuracy,
-      tests: 0,
-      streak: 0,
-      avatar: 'ME',
-      isYou: true
-    };
-    entries.push(userEntry);
-  }
-
-  // Sort by WPM
-  entries.sort((a, b) => b.wpm - a.wpm);
-  
-  // Update ranks
-  entries.forEach((entry, i) => {
-    entry.rank = i + 1;
+// This app currently stores results in this browser only. Do not fabricate
+// other competitors or present a local score as a global ranking.
+const buildLocalLeaderboard = (
+  results: ReturnType<typeof useApp>['progress']['results'],
+  filter: TimeFilter,
+  streak: number
+): LeaderboardEntry[] => {
+  const now = new Date();
+  const filtered = results.filter(result => {
+    const date = new Date(result.date);
+    if (Number.isNaN(date.getTime())) return false;
+    const age = now.getTime() - date.getTime();
+    if (filter === 'daily') return date.toDateString() === now.toDateString();
+    if (filter === 'weekly') return age <= 7 * 24 * 60 * 60 * 1000;
+    if (filter === 'monthly') return age <= 30 * 24 * 60 * 60 * 1000;
+    return true;
   });
-
-  return entries;
+  if (!filtered.length) return [];
+  const averageAccuracy = Math.round(
+    filtered.reduce((sum, result) => sum + result.accuracy, 0) / filtered.length
+  );
+  return [{
+    rank: 1,
+    name: 'You (this device)',
+    nameHindi: 'आप (यह डिवाइस)',
+    wpm: Math.max(...filtered.map(result => result.wpm)),
+    accuracy: averageAccuracy,
+    tests: filtered.length,
+    streak,
+    avatar: 'ME',
+    isYou: true
+  }];
 };
 
 export default function Leaderboard() {
   const { progress } = useApp();
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('weekly');
 
-  const leaderboardData = generateLeaderboard(progress.bestWpm, progress.averageAccuracy);
+  const leaderboardData = buildLocalLeaderboard(progress.results, timeFilter, progress.streak);
 
   const getRankIcon = (rank: number) => {
     if (rank === 1) return <Crown className="w-5 h-5 text-yellow-500" />;
@@ -110,7 +92,7 @@ export default function Leaderboard() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-300 text-sm font-medium mb-4"
           >
             <Trophy className="w-4 h-4" />
-            <span>Top Performers</span>
+            <span>Personal Performance</span>
           </motion.div>
           
           <motion.h1
@@ -127,7 +109,7 @@ export default function Leaderboard() {
             transition={{ delay: 0.2 }}
             className="text-slate-600 dark:text-slate-400"
           >
-            लीडरबोर्ड | Compete with other typists
+            लीडरबोर्ड | Your saved performance on this device
           </motion.p>
         </div>
 
@@ -147,6 +129,13 @@ export default function Leaderboard() {
             </button>
           ))}
         </div>
+
+        {leaderboardData.length === 0 && (
+          <div className="mb-6 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white/80 dark:bg-slate-800/80 p-6 text-center">
+            <p className="font-semibold text-slate-800 dark:text-white">No local results for this period</p>
+            <p className="mt-1 text-sm text-slate-500">Complete a typing test to see your score here. A real community leaderboard needs a shared backend and verified user accounts.</p>
+          </div>
+        )}
 
         {/* Top 3 Podium */}
         <div className="grid grid-cols-3 gap-3 mb-6">

@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   Play, 
@@ -7,35 +8,38 @@ import {
   Keyboard, 
   Clock, 
   Target,
-  CheckCircle2,
-  AlertCircle,
   Languages,
   ChevronDown,
-  Settings,
   Gauge,
   TrendingUp,
-  Download
 } from 'lucide-react';
-import { useApp, Language, HindiKeyboardLayout, FontType } from '../context/AppContext';
-import { TypingEngine, typingEngine } from '../lib/typingEngine';
-import { hindiLayouts, englishLayouts } from '../lib/keyboardLayouts';
-import { fontNames, fontNamesHindi } from '../lib/fontConverter';
+import { useApp, HindiKeyboardLayout, FontType } from '../context/AppContext';
+import { typingEngine } from '../lib/typingEngine';
+import { fontNames } from '../lib/fontConverter';
 import VisualKeyboard from '../components/VisualKeyboard';
 import StatsCard from '../components/StatsCard';
 import { englishParagraphs, hindiParagraphs } from '../lib/typingData';
 
 type Duration = 1 | 2 | 5 | 10 | 15;
+const examSettings: Record<string, { duration: Duration; minWpm: number; minAccuracy: number }> = {
+  ssc: { duration: 10, minWpm: 35, minAccuracy: 90 },
+  cpct: { duration: 15, minWpm: 30, minAccuracy: 85 },
+  dataEntry: { duration: 10, minWpm: 25, minAccuracy: 92 },
+  government: { duration: 10, minWpm: 30, minAccuracy: 90 }
+};
 
 export default function Practice() {
-  const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, fontType, setFontType, addResult, progress } = useApp();
+  const location = useLocation();
+  const examMode = (location.state as { examMode?: string } | null)?.examMode;
+  const examConfig = examMode ? examSettings[examMode] : undefined;
+  const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, fontType, setFontType, addResult } = useApp();
   
-  const [duration, setDuration] = useState<Duration>(2);
+  const [duration, setDuration] = useState<Duration>(examConfig?.duration ?? 2);
   const [text, setText] = useState('');
   const [typedText, setTypedText] = useState('');
   const [isActive, setIsActive] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [timeLeft, setTimeLeft] = useState(duration * 60);
-  const [showSettings, setShowSettings] = useState(false);
   const [showKeyboard, setShowKeyboard] = useState(true);
   const [currentKey, setCurrentKey] = useState<string | null>(null);
   const [stats, setStats] = useState({ wpm: 0, accuracy: 0, errors: 0, consistency: 0 });
@@ -55,20 +59,6 @@ export default function Practice() {
     setText(getRandomText());
   }, [getRandomText]);
 
-  // Timer
-  useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    
-    if (isActive && !isPaused && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(prev => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isActive) {
-      handleFinish();
-    }
-    
-    return () => clearInterval(interval);
-  }, [isActive, isPaused, timeLeft]);
 
   // Track current key
   useEffect(() => {
@@ -115,20 +105,23 @@ export default function Practice() {
     inputRef.current?.focus();
   };
 
-  const resetTest = () => {
+  const resetTest = (nextDuration: Duration = duration) => {
     setIsActive(false);
     setIsPaused(false);
-    setTimeLeft(duration * 60);
+    setTimeLeft(nextDuration * 60);
     setTypedText('');
     setText(getRandomText());
     setShowResults(false);
     typingEngine.reset();
   };
 
-  const handleFinish = () => {
+  const handleFinish = useCallback(() => {
+    if (!isActive) return;
+    typingEngine.finish();
     setIsActive(false);
+    setIsPaused(false);
     const engineStats = typingEngine.getStats();
-    const timeElapsed = duration * 60 - timeLeft;
+    const timeElapsed = engineStats.timeElapsed;
     
     setStats({
       wpm: engineStats.wpm,
@@ -139,9 +132,11 @@ export default function Practice() {
     
     addResult({
       language,
+      examType: examMode,
+      examPassed: examConfig ? engineStats.wpm >= examConfig.minWpm && engineStats.accuracy >= examConfig.minAccuracy : undefined,
       wpm: engineStats.wpm,
       accuracy: engineStats.accuracy,
-      duration: Math.ceil(timeElapsed / 60),
+      duration: Math.round((timeElapsed / 60) * 100) / 100,
       errors: engineStats.incorrectChars,
       correctChars: engineStats.correctChars,
       totalChars: engineStats.totalChars,
@@ -149,14 +144,38 @@ export default function Practice() {
     });
     
     setShowResults(true);
-  };
+  }, [addResult, examConfig, examMode, isActive, language]);
+
+
+  // Timer
+  useEffect(() => {
+    let interval: ReturnType<typeof setInterval>;
+    
+    if (isActive && !isPaused && timeLeft > 0) {
+      interval = setInterval(() => {
+        setTimeLeft(prev => prev - 1);
+      }, 1000);
+    } else if (timeLeft === 0 && isActive) {
+      handleFinish();
+    }
+    return () => clearInterval(interval);
+  }, [handleFinish, isActive, isPaused, timeLeft]);
+
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     if (!isActive || isPaused) return;
-    const newText = e.target.value;
+    const newText = e.target.value.slice(0, text.length);
+    // Exam sessions are time-based: append another passage instead of ending
+    // early when the current passage is completed.
+    if (examMode && newText.length >= text.length) {
+      const nextPassage = getRandomText();
+      typingEngine.appendText(nextPassage);
+      setText(currentText => currentText + nextPassage);
+    }
     setTypedText(newText);
-    
-    // Update stats
+    typingEngine.setTypedText(newText);
+
+    // Update stats from the synchronized input value.
     const engineStats = typingEngine.getStats();
     setStats({
       wpm: engineStats.wpm,
@@ -166,9 +185,7 @@ export default function Practice() {
     });
     
     // Check if completed
-    if (newText.length >= text.length) {
-      handleFinish();
-    }
+    if (!examMode && newText.length >= text.length) handleFinish();
   };
 
   const formatTime = (seconds: number): string => {
@@ -257,8 +274,9 @@ export default function Practice() {
           {/* Duration Select */}
           <div className="relative">
             <select
+              disabled={Boolean(examMode)}
               value={duration}
-              onChange={(e) => { setDuration(Number(e.target.value) as Duration); resetTest(); }}
+              onChange={(e) => { const nextDuration = Number(e.target.value) as Duration; setDuration(nextDuration); resetTest(nextDuration); }}
               className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 sm:px-4 py-2.5 pr-10 text-sm font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
             >
               <option value={1}>1 min</option>
@@ -413,7 +431,7 @@ export default function Practice() {
             <motion.button
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
-              onClick={resetTest}
+              onClick={() => resetTest()}
               className="flex items-center gap-2 px-6 sm:px-8 py-3 rounded-xl bg-white dark:bg-slate-700 text-slate-700 dark:text-white font-semibold border border-slate-200 dark:border-slate-600"
             >
               <RotateCcw className="w-5 h-5" />

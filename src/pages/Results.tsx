@@ -5,14 +5,10 @@ import {
   Award, 
   Download, 
   Printer, 
-  Share2, 
   Trophy,
-  Target,
   Calendar,
   Clock,
   Play,
-  TrendingUp,
-  FileText
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
@@ -135,7 +131,7 @@ export default function Results() {
                         <div>
                           <div className="flex items-center gap-2">
                             <span className="font-semibold text-slate-800 dark:text-white capitalize text-sm">
-                              {result.language} Typing Test
+                              {result.examType ? `${result.examType.toUpperCase()} Exam Practice` : `${result.language} Typing Test`}
                             </span>
                             <span className={`px-2 py-0.5 rounded text-[10px] font-medium ${
                               result.language === 'english'
@@ -179,7 +175,7 @@ export default function Results() {
                     </div>
                     
                     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
-                      <span className={`text-xs ${grade.color}`}>{grade.message}</span>
+                      <span className={`text-xs ${grade.color}`}>{grade.message}{result.examType && result.examPassed !== undefined ? ` · ${result.examPassed ? 'Practice benchmark met' : 'Practice benchmark not met'}` : ''}</span>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={handlePrint}
@@ -214,14 +210,15 @@ export default function Results() {
               <h2 className="text-xl sm:text-2xl font-bold text-slate-800 dark:text-white mb-1">
                 Certificate of Achievement
               </h2>
-              <p className="text-slate-500 mb-6 text-sm">उपलब्धि प्रमाण पत्र</p>
+              <p className="text-slate-500 mb-2 text-sm">उपलब्धि प्रमाण पत्र</p>
+              <p className="text-xs text-amber-600 dark:text-amber-400 mb-6">Practice achievement only — not an official exam or government certificate.</p>
               
               <div className="max-w-md mx-auto">
                 <p className="text-slate-600 dark:text-slate-400 mb-3 text-sm">
                   This is to certify that
                 </p>
                 <div className="text-xl font-bold text-indigo-600 dark:text-indigo-400 mb-3 py-2 border-b-2 border-indigo-200 dark:border-indigo-800">
-                  TypeGuru User
+                  Practice Learner
                 </div>
                 <p className="text-slate-600 dark:text-slate-400 mb-4 text-sm">
                   has successfully completed a typing test with

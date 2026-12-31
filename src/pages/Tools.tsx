@@ -6,14 +6,12 @@ import {
   Copy, 
   CheckCircle2,
   Type,
-  FileText,
   Keyboard,
   BookOpen,
-  ExternalLink,
   RefreshCw,
   Info
 } from 'lucide-react';
-import { transliterateToHindi, krutiDevToUnicode, unicodeToKrutiDev, fontNames, fontNamesHindi, FontType } from '../lib/fontConverter';
+import { transliterateToHindi } from '../lib/fontConverter';
 
 const tools = [
   {
@@ -21,14 +19,14 @@ const tools = [
     icon: Languages,
     title: 'Hindi Converter',
     titleHindi: 'हिंदी कन्वर्टर',
-    description: 'Convert English to Hindi (Transliteration)'
+    description: 'Basic phonetic approximation — review output'
   },
   {
     id: 'unicode',
     icon: Type,
     title: 'Unicode ↔ KrutiDev',
     titleHindi: 'यूनिकोड ↔ कृतिदेव',
-    description: 'Convert between Unicode and KrutiDev fonts'
+    description: 'Temporarily unavailable pending verified font mappings'
   },
   {
     id: 'guide',
@@ -45,17 +43,16 @@ export default function Tools() {
   const [outputText, setOutputText] = useState('');
   const [copied, setCopied] = useState(false);
   const [conversionType, setConversionType] = useState<'toUnicode' | 'toKrutiDev'>('toUnicode');
+  const [conversionNotice, setConversionNotice] = useState('');
 
   const handleConvert = () => {
     if (activeTool === 'converter') {
       const converted = transliterateToHindi(inputText);
       setOutputText(converted);
+      setConversionNotice('This is a basic transliteration approximation, not a full Hindi phonetic IME. Please proofread before using it.');
     } else if (activeTool === 'unicode') {
-      if (conversionType === 'toUnicode') {
-        setOutputText(krutiDevToUnicode(inputText));
-      } else {
-        setOutputText(unicodeToKrutiDev(inputText));
-      }
+      setOutputText('');
+      setConversionNotice('KrutiDev/DevLys conversion is disabled because the current character map is incomplete and can produce incorrect Hindi text.');
     }
   };
 
@@ -68,6 +65,7 @@ export default function Tools() {
   const handleClear = () => {
     setInputText('');
     setOutputText('');
+    setConversionNotice('');
   };
 
   return (
@@ -134,7 +132,8 @@ export default function Tools() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-slate-800 dark:text-white">Hindi Converter</h2>
-                  <p className="text-xs text-slate-500">हिंदी कन्वर्टर - English to Hindi Transliteration</p>
+                  <p className="text-xs text-slate-500">हिंदी कन्वर्टर - Basic English-to-Hindi approximation</p>
+                  {conversionNotice && <p role="status" className="mt-2 text-xs text-amber-700 dark:text-amber-300">{conversionNotice}</p>}
                 </div>
               </div>
 
@@ -180,7 +179,7 @@ export default function Tools() {
                   className="flex items-center gap-2 px-6 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold text-sm shadow-lg shadow-indigo-500/25 hover:scale-105 transition-all"
                 >
                   <ArrowRightLeft className="w-4 h-4" />
-                  Convert to Hindi
+                  Convert (review output)
                 </button>
                 <button
                   onClick={handleClear}
@@ -226,7 +225,8 @@ export default function Tools() {
                 </div>
                 <div>
                   <h2 className="text-lg font-semibold text-slate-800 dark:text-white">Unicode ↔ KrutiDev Converter</h2>
-                  <p className="text-xs text-slate-500">यूनिकोड ↔ कृतिदेव कन्वर्टर</p>
+                  <p className="text-xs text-amber-700 dark:text-amber-300">यूनिकोड ↔ कृतिदेव: verified mapping unavailable</p>
+                  <p role="status" className="mt-2 text-xs text-amber-700 dark:text-amber-300">{conversionNotice || 'This converter is disabled rather than returning unreliable text.'}</p>
                 </div>
               </div>
 

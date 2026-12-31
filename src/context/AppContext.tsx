@@ -14,6 +14,7 @@ interface TypingResult {
   duration: number;
   errors: number;
   examType?: string;
+  examPassed?: boolean;
   correctChars: number;
   totalChars: number;
   consistency: number;
@@ -28,7 +29,7 @@ interface UserProgress {
   streak: number;
   lastPractice: string | null;
   results: TypingResult[];
-  weeklyData: { date: string; wpm: number; accuracy: number }[];
+  weeklyData: { date: string; wpm: number; accuracy: number; tests?: number }[];
 }
 
 interface AppContextType {
@@ -131,47 +132,42 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const toggleTheme = () => setTheme(prev => prev === 'light' ? 'dark' : 'light');
 
   const addResult = (result: Omit<TypingResult, 'id' | 'date'>) => {
+    const now = new Date();
+    const today = toDateKey(now);
     const newResult: TypingResult = {
       ...result,
-      id: crypto.randomUUID(),
-      date: new Date().toISOString()
+      id: globalThis.crypto?.randomUUID?.() ?? String(now.getTime()),
+      date: now.toISOString()
     };
 
     setProgress(prev => {
       const newResults = [newResult, ...prev.results].slice(0, 100);
-      const totalWpm = newResults.reduce((sum, r) => sum + r.wpm, 0);
-      const totalAcc = newResults.reduce((sum, r) => sum + r.accuracy, 0);
-      
-      // Update weekly data
-      const today = new Date().toISOString().split('T')[0];
-      const existingDayIndex = prev.weeklyData.findIndex(d => d.date === today);
-      const newWeeklyData = [...prev.weeklyData];
-      
-      if (existingDayIndex >= 0) {
-        newWeeklyData[existingDayIndex] = {
-          date: today,
-          wpm: Math.round((newWeeklyData[existingDayIndex].wpm + result.wpm) / 2),
-          accuracy: Math.round((newWeeklyData[existingDayIndex].accuracy + result.accuracy) / 2)
-        };
-      } else {
-        newWeeklyData.push({
-          date: today,
-          wpm: result.wpm,
-          accuracy: result.accuracy
-        });
-      }
-      
-      // Keep last 30 days
-      const weeklyData = newWeeklyData.slice(-30);
+      const nextCount = prev.totalTests + 1;
+      const existingDay = prev.weeklyData.find(day => day.date === today);
+      const dayTests = (existingDay?.tests ?? 1) + (existingDay ? 1 : 0);
+      const newDay = {
+        date: today,
+        wpm: existingDay
+          ? Math.round((existingDay.wpm * (dayTests - 1) + result.wpm) / dayTests)
+          : result.wpm,
+        accuracy: existingDay
+          ? Math.round((existingDay.accuracy * (dayTests - 1) + result.accuracy) / dayTests)
+          : result.accuracy,
+        tests: dayTests
+      };
+      const weeklyData = [
+        ...prev.weeklyData.filter(day => day.date !== today),
+        newDay
+      ].sort((a, b) => a.date.localeCompare(b.date)).slice(-30);
 
       return {
-        totalTests: prev.totalTests + 1,
-        totalMinutes: prev.totalMinutes + result.duration,
-        averageWpm: Math.round(totalWpm / newResults.length),
-        averageAccuracy: Math.round(totalAcc / newResults.length),
+        totalTests: nextCount,
+        totalMinutes: Math.round((prev.totalMinutes + result.duration) * 100) / 100,
+        averageWpm: Math.round((prev.averageWpm * prev.totalTests + result.wpm) / nextCount),
+        averageAccuracy: Math.round((prev.averageAccuracy * prev.totalTests + result.accuracy) / nextCount),
         bestWpm: Math.max(prev.bestWpm, result.wpm),
-        streak: calculateStreak(prev.lastPractice),
-        lastPractice: new Date().toISOString(),
+        streak: calculateStreak(prev.lastPractice, prev.streak, today),
+        lastPractice: today,
         results: newResults,
         weeklyData
       };
@@ -199,13 +195,23 @@ export function AppProvider({ children }: { children: ReactNode }) {
   );
 }
 
-function calculateStreak(lastPractice: string | null): number {
+function toDateKey(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+function calculateStreak(lastPractice: string | null, previousStreak: number, today: string): number {
   if (!lastPractice) return 1;
-  const last = new Date(lastPractice);
-  const today = new Date();
-  const diffDays = Math.floor((today.getTime() - last.getTime()) / (1000 * 60 * 60 * 24));
-  if (diffDays === 0 || diffDays === 1) return 1;
-  return 0;
+  // Older versions stored a full ISO timestamp; normalize both formats.
+  const lastDate = lastPractice.includes('T') ? toDateKey(new Date(lastPractice)) : lastPractice;
+  const yesterdayDate = new Date(`${today}T12:00:00`);
+  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+  const yesterday = toDateKey(yesterdayDate);
+  if (lastDate === today) return Math.max(1, previousStreak);
+  if (lastDate === yesterday) return Math.max(1, previousStreak) + 1;
+  return 1;
 }
 
 export function useApp() {
