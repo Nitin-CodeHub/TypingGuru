@@ -139,6 +139,7 @@ export default function Practice() {
     addResult({
       language,
       examType: examMode,
+      examPassed: examConfig ? engineStats.wpm >= examConfig.minWpm && engineStats.accuracy >= examConfig.minAccuracy : undefined,
       wpm: engineStats.wpm,
       accuracy: engineStats.accuracy,
       duration: Math.round((timeElapsed / 60) * 100) / 100,
@@ -149,7 +150,7 @@ export default function Practice() {
     });
     
     setShowResults(true);
-  }, [addResult, examMode, isActive, language]);
+  }, [addResult, examConfig, examMode, isActive, language]);
 
 
   // Timer
