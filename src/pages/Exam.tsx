@@ -80,7 +80,7 @@ export default function Exam() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-orange-100 dark:bg-orange-900/30 text-orange-700 dark:text-orange-300 text-sm font-medium mb-6"
           >
             <Shield className="w-4 h-4" />
-            <span>Official Exam Patterns</span>
+            <span>Practice benchmarks, not official</span>
           </motion.div>
           
           <motion.h1
@@ -97,7 +97,7 @@ export default function Exam() {
             transition={{ delay: 0.2 }}
             className="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto"
           >
-            परीक्षा मोड | Practice with real exam patterns and time limits
+            परीक्षा मोड | Timed practice with indicative targets. Check your exam notification for actual rules.
           </motion.p>
         </div>
 
@@ -115,6 +115,14 @@ export default function Exam() {
                   : 'bg-white/80 dark:bg-slate-800/50 border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-600'
               }`}
               onClick={() => setSelectedExam(exam.id)}
+              role="button"
+              tabIndex={0}
+              aria-pressed={selectedExam === exam.id}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter' && e.key !== ' ') return;
+                e.preventDefault();
+                setSelectedExam(exam.id);
+              }}
             >
               <div className="flex items-start gap-4">
                 <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${exam.color} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>

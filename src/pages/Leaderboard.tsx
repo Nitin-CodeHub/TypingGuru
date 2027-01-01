@@ -5,14 +5,9 @@ import {
   Medal, 
   Crown, 
   Flame,
-  TrendingUp,
-  Target,
-  Award,
-  Users,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
-
-type TimeFilter = 'daily' | 'weekly' | 'monthly' | 'alltime';
+import { currentStreak, filterResults, type TimeFilter } from '../lib/progress';
 
 type LeaderboardEntry = {
   rank: number;
@@ -33,16 +28,7 @@ const buildLocalLeaderboard = (
   filter: TimeFilter,
   streak: number
 ): LeaderboardEntry[] => {
-  const now = new Date();
-  const filtered = results.filter(result => {
-    const date = new Date(result.date);
-    if (Number.isNaN(date.getTime())) return false;
-    const age = now.getTime() - date.getTime();
-    if (filter === 'daily') return date.toDateString() === now.toDateString();
-    if (filter === 'weekly') return age <= 7 * 24 * 60 * 60 * 1000;
-    if (filter === 'monthly') return age <= 30 * 24 * 60 * 60 * 1000;
-    return true;
-  });
+  const filtered = filterResults(results, filter);
   if (!filtered.length) return [];
   const averageAccuracy = Math.round(
     filtered.reduce((sum, result) => sum + result.accuracy, 0) / filtered.length
@@ -64,7 +50,7 @@ export default function Leaderboard() {
   const { progress } = useApp();
   const [timeFilter, setTimeFilter] = useState<TimeFilter>('weekly');
 
-  const leaderboardData = buildLocalLeaderboard(progress.results, timeFilter, progress.streak);
+  const leaderboardData = buildLocalLeaderboard(progress.results, timeFilter, currentStreak(progress.lastPractice, progress.streak));
 
   const getRankIcon = (rank: number) => {
     if (rank === 1) return <Crown className="w-5 h-5 text-yellow-500" />;
@@ -234,27 +220,6 @@ export default function Leaderboard() {
           ))}
         </div>
 
-        {/* Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          {[
-            { icon: Users, label: 'Total Users', value: '50,000+' },
-            { icon: Target, label: 'Tests Today', value: '2,500+' },
-            { icon: TrendingUp, label: 'Avg WPM', value: '42' },
-            { icon: Award, label: 'Certificates', value: '15,000+' }
-          ].map((stat, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5 + i * 0.1 }}
-              className="bg-white/80 dark:bg-slate-800/80 backdrop-blur-xl rounded-xl p-4 border border-slate-200/50 dark:border-slate-700/50 text-center"
-            >
-              <stat.icon className="w-5 h-5 text-indigo-600 dark:text-indigo-400 mx-auto mb-2" />
-              <div className="text-lg font-bold text-slate-800 dark:text-white">{stat.value}</div>
-              <div className="text-xs text-slate-500">{stat.label}</div>
-            </motion.div>
-          ))}
-        </div>
       </div>
     </div>
   );

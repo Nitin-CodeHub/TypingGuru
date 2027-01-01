@@ -10,15 +10,17 @@ import {
   Trophy,
   ArrowUpRight,
   Play,
-  Zap,
+    Zap,
   AlertCircle
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { currentStreak } from '../lib/progress';
 import StatsCard from '../components/StatsCard';
 import ProgressChart from '../components/ProgressChart';
 
 export default function Dashboard() {
-  const { progress } = useApp();
+  const { progress, setLanguage } = useApp();
+  const streak = currentStreak(progress.lastPractice, progress.streak);
 
   const stats = [
     {
@@ -80,7 +82,7 @@ export default function Dashboard() {
         </div>
 
         {/* Streak Banner */}
-        {progress.streak > 0 && (
+        {streak > 0 && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -90,7 +92,7 @@ export default function Dashboard() {
               <Flame className="w-6 h-6" />
             </div>
             <div>
-              <div className="font-bold text-lg">{progress.streak} Day Streak! 🔥</div>
+              <div className="font-bold text-lg">{streak} Day Streak! 🔥</div>
               <div className="text-white/80 text-sm">Keep practicing to maintain your streak</div>
             </div>
           </motion.div>
@@ -126,14 +128,15 @@ export default function Dashboard() {
             
             <div className="space-y-2">
               {[
-                { label: 'English Practice', to: '/practice', color: 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' },
-                { label: 'Hindi Practice', to: '/practice', color: 'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300' },
+                { label: 'English Practice', to: '/practice', language: 'english' as const, color: 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300' },
+                { label: 'Hindi Practice', to: '/practice', language: 'hindi' as const, color: 'bg-orange-100 dark:bg-orange-900/50 text-orange-700 dark:text-orange-300' },
                 { label: 'Take Exam', to: '/exam', color: 'bg-purple-100 dark:bg-purple-900/50 text-purple-700 dark:text-purple-300' },
                 { label: 'View Results', to: '/results', color: 'bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300' }
               ].map((action, i) => (
                 <Link
                   key={i}
                   to={action.to}
+                  onClick={() => { if ('language' in action && action.language) setLanguage(action.language); }}
                   className={`flex items-center justify-between p-3 rounded-xl ${action.color} hover:scale-[1.02] transition-transform`}
                 >
                   <span className="font-medium text-sm">{action.label}</span>

@@ -24,11 +24,11 @@ export default function Footer() {
               </div>
             </Link>
             <p className="text-slate-600 dark:text-slate-400 text-sm max-w-md mb-6 leading-relaxed">
-              India's most trusted Hindi and English typing learning platform. Master typing for SSC, CPCT, 
-              Data Entry, and Government exams with real-time analytics and professional certification.
+              Hindi and English typing practice. Master typing for SSC, CPCT, 
+              Data Entry, and Government exams with real-time analytics. Not affiliated with any exam authority.
             </p>
             <p className="text-slate-500 dark:text-slate-500 text-sm mb-6">
-              भारत का सबसे विश्वसनीय हिंदी और अंग्रेजी टाइपिंग लर्निंग प्लेटफॉर्म।
+              हिंदी और अंग्रेजी टाइपिंग अभ्यास।
             </p>
             <div className="flex items-center gap-4">
               <div className="flex items-center gap-2 text-sm text-slate-500">

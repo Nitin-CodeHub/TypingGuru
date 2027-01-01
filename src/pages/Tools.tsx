@@ -6,7 +6,7 @@ import {
   Copy, 
   CheckCircle2,
   Type,
-  BookOpen,
+    BookOpen,
   RefreshCw,
   Info
 } from 'lucide-react';
@@ -163,6 +163,7 @@ export default function Tools() {
                     {outputText && (
                       <button
                         onClick={handleCopy}
+                        aria-label="Copy output"
                         className="absolute top-2 right-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition-colors"
                       >
                         {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}
@@ -280,6 +281,7 @@ export default function Tools() {
                     {outputText && (
                       <button
                         onClick={handleCopy}
+                        aria-label="Copy output"
                         className="absolute top-2 right-2 p-2 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:text-indigo-600 transition-colors"
                       >
                         {copied ? <CheckCircle2 className="w-4 h-4 text-emerald-500" /> : <Copy className="w-4 h-4" />}

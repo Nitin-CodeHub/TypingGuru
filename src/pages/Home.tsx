@@ -5,9 +5,9 @@ import {
   Zap, 
   Target, 
   Award, 
-  Users, 
+    Users, 
   Globe, 
-  FileText,
+    FileText,
   BarChart3,
   ArrowRight,
   Play,
@@ -28,9 +28,9 @@ const features = [
   },
   {
     icon: Target,
-    title: 'Real Exam Patterns',
-    titleHindi: 'वास्तविक परीक्षा पैटर्न',
-    description: 'SSC, CPCT, Data Entry, Government typing tests with official time limits and requirements.',
+    title: 'Exam-Style Practice',
+    titleHindi: 'परीक्षा जैसा अभ्यास',
+    description: 'SSC, CPCT, Data Entry, Government typing tests practice with timed sessions and indicative targets.',
     color: 'from-purple-500 to-pink-600'
   },
   {
@@ -42,16 +42,16 @@ const features = [
   },
   {
     icon: Award,
-    title: 'PDF Certificates',
-    titleHindi: 'पीडीएफ़ प्रमाण पत्र',
-    description: 'Download and print professional certificates upon completing tests successfully.',
+    title: 'Practice Certificates',
+    titleHindi: 'अभ्यास प्रमाण पत्र',
+    description: 'Print a practice certificate or save it as PDF. Not an official document.',
     color: 'from-emerald-500 to-teal-600'
   },
   {
     icon: Settings,
-    title: 'Font Switching',
-    titleHindi: 'फ़ॉन्ट स्विचिंग',
-    description: 'Switch between Unicode (Mangal), KrutiDev 010/016, and DevLys fonts instantly.',
+    title: 'Unicode Hindi',
+    titleHindi: 'यूनिकोड हिंदी',
+    description: 'Practice in Unicode Hindi. KrutiDev and DevLys are not supported yet.',
     color: 'from-cyan-500 to-blue-600'
   },
   {
@@ -99,10 +99,10 @@ const examTypes = [
 ];
 
 const stats = [
-  { value: '50K+', label: 'Active Users', labelHindi: 'सक्रिय उपयोगकर्ता' },
-  { value: '1M+', label: 'Tests Completed', labelHindi: 'परीक्षण पूर्ण' },
-  { value: '95%', label: 'Success Rate', labelHindi: 'सफलता दर' },
-  { value: '4.9', label: 'User Rating', labelHindi: 'उपयोगकर्ता रेटिंग' }
+  { value: '2', label: 'Languages', labelHindi: 'भाषाएँ' },
+  { value: '5', label: 'Hindi Layout Guides', labelHindi: 'हिंदी लेआउट गाइड' },
+  { value: '4', label: 'Practice Modes', labelHindi: 'अभ्यास मोड' },
+  { value: 'Free', label: 'No Sign-up', labelHindi: 'निःशुल्क' }
 ];
 
 const keyboardLayouts = [
@@ -163,7 +163,7 @@ export default function Home() {
             transition={{ duration: 0.6, delay: 0.2 }}
             className="text-lg sm:text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto mb-4"
           >
-            5 Hindi keyboard layouts • Real exam patterns • PDF certificates • Font switching • Offline support
+            5 Hindi layout guides • Exam-style practice • Practice certificates • Progress saved on this device
           </motion.p>
           
           <motion.p
@@ -330,7 +330,7 @@ export default function Home() {
               transition={{ delay: 0.1 }}
               className="text-slate-600 dark:text-slate-400 max-w-2xl mx-auto"
             >
-              परीक्षा की तैयारी | Official patterns and time limits
+              परीक्षा की तैयारी | Indicative targets and time limits
             </motion.p>
           </div>
 

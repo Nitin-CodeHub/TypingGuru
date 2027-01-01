@@ -118,67 +118,7 @@ html.dark {
 
 /* Print Styles */
 @media print {
-  body {
-    background: white !important;
-  }
-  
-  .no-print {
-    display: none !important;
-  }
-  
-  .print-only {
-    display: block !important;
-  }
-}
-
-/* Responsive Typography */
-@media (max-width: 640px) {
-  html {
-    font-size: 14px;
-  }
-}
-
-/* Custom Utilities */
-.text-balance {
-  text-wrap: balance;
-}
-
-.text-pretty {
-  text-wrap: pretty;
-}
-
-/* Gradient Text */
-.gradient-text {
-  background: linear-gradient(135deg, #6366f1 0%, #a855f7 50%, #ec4899 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* Smooth Transitions for Theme Toggle */
-*, *::before, *::after {
-  transition-property: background-color, border-color, color, fill, stroke;
-  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
-  transition-duration: 150ms;
-}
-
-/* Fix for Tailwind v4 */
-@layer base {
-  html {
-    @apply antialiased;
-  }
-}
-
-/* Hindi Font Support */
-@font-face {
-  font-family: 'Noto Sans Devanagari';
-  font-style: normal;
-  font-weight: 400;
-  font-display: swap;
-  src: local('Noto Sans Devanagari'), local('NotoSansDevanagari-Regular');
-}
-
-/* KrutiDev Font simulation for display */
-.font-krutidev {
-  font-family: 'Noto Sans Devanagari', 'Mangal', sans-serif;
+  body *:not(:has(.certificate), .certificate, .certificate *) { display: none !important; }
+  body *:has(.certificate) { min-height: 0 !important; padding: 0 !important; background: none !important; }
+  .certificate { margin: 0 !important; }
 }

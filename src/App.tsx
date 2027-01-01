@@ -1,13 +1,16 @@
+import { lazy } from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { AppProvider } from './context/AppContext';
 import Layout from './components/Layout';
 import Home from './pages/Home';
-import Practice from './pages/Practice';
-import Exam from './pages/Exam';
-import Dashboard from './pages/Dashboard';
-import Leaderboard from './pages/Leaderboard';
-import Results from './pages/Results';
-import Tools from './pages/Tools';
+import NotFound from './pages/NotFound';
+
+const Practice = lazy(() => import('./pages/Practice'));
+const Exam = lazy(() => import('./pages/Exam'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const Leaderboard = lazy(() => import('./pages/Leaderboard'));
+const Results = lazy(() => import('./pages/Results'));
+const Tools = lazy(() => import('./pages/Tools'));
 
 function App() {
   return (
@@ -22,6 +25,7 @@ function App() {
             <Route path="leaderboard" element={<Leaderboard />} />
             <Route path="results" element={<Results />} />
             <Route path="tools" element={<Tools />} />
+            <Route path="*" element={<NotFound />} />
           </Route>
         </Routes>
       </BrowserRouter>

@@ -13,9 +13,8 @@ import {
   Gauge,
   TrendingUp,
 } from 'lucide-react';
-import { useApp, HindiKeyboardLayout, FontType } from '../context/AppContext';
+import { useApp, HindiKeyboardLayout } from '../context/AppContext';
 import { typingEngine } from '../lib/typingEngine';
-import { fontNames } from '../lib/fontConverter';
 import VisualKeyboard from '../components/VisualKeyboard';
 import StatsCard from '../components/StatsCard';
 import { englishParagraphs, hindiParagraphs } from '../lib/typingData';
@@ -29,13 +28,24 @@ const examSettings: Record<string, { duration: Duration; minWpm: number; minAccu
 };
 
 export default function Practice() {
+  // Remount on every navigation so exam and free-practice state never mix.
+  const location = useLocation();
+  return <PracticeSession key={location.key} />;
+}
+
+const randomPassage = (language: 'english' | 'hindi') => {
+  const paragraphs = language === 'english' ? englishParagraphs : hindiParagraphs;
+  return paragraphs[Math.floor(Math.random() * paragraphs.length)];
+};
+
+function PracticeSession() {
   const location = useLocation();
   const examMode = (location.state as { examMode?: string } | null)?.examMode;
   const examConfig = examMode ? examSettings[examMode] : undefined;
-  const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, fontType, setFontType, addResult } = useApp();
+  const { language, setLanguage, hindiKeyboardLayout, setHindiKeyboardLayout, addResult } = useApp();
   
   const [duration, setDuration] = useState<Duration>(examConfig?.duration ?? 2);
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => randomPassage(language));
   const [typedText, setTypedText] = useState('');
   const [isActive, setIsActive] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -47,20 +57,6 @@ export default function Practice() {
   
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const textDisplayRef = useRef<HTMLDivElement>(null);
-
-  // Get random paragraph
-  const getRandomText = useCallback(() => {
-    const paragraphs = language === 'english' ? englishParagraphs : hindiParagraphs;
-    return paragraphs[Math.floor(Math.random() * paragraphs.length)];
-  }, [language]);
-
-  // Initialize text
-  useEffect(() => {
-    // The selected language is external state for this component; refresh the passage when it changes.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setText(getRandomText());
-  }, [getRandomText]);
-
 
   // Track current key
   useEffect(() => {
@@ -89,11 +85,25 @@ export default function Practice() {
     }
   }, [typedText]);
 
+  const deadlineRef = useRef(0);
+
+  // The textarea is disabled until the session is running, so focus after render.
+  useEffect(() => {
+    if (isActive && !isPaused) inputRef.current?.focus();
+  }, [isActive, isPaused]);
+
   const startTest = () => {
+    // A finished session must not leak its text or timer into the next one.
+    const passage = typedText ? randomPassage(language) : text;
+    setText(passage);
+    setTypedText('');
+    setTimeLeft(duration * 60);
+    setStats({ wpm: 0, accuracy: 0, errors: 0, consistency: 0 });
+    setShowResults(false);
+    deadlineRef.current = Date.now() + duration * 60 * 1000;
     setIsActive(true);
     setIsPaused(false);
-    typingEngine.startSession(text, language);
-    inputRef.current?.focus();
+    typingEngine.startSession(passage, language);
   };
 
   const pauseTest = () => {
@@ -102,17 +112,18 @@ export default function Practice() {
   };
 
   const resumeTest = () => {
+    deadlineRef.current = Date.now() + timeLeft * 1000;
     setIsPaused(false);
     typingEngine.resume();
-    inputRef.current?.focus();
   };
 
-  const resetTest = (nextDuration: Duration = duration) => {
+  const resetTest = (nextDuration: Duration = duration, nextLanguage = language) => {
     setIsActive(false);
     setIsPaused(false);
     setTimeLeft(nextDuration * 60);
     setTypedText('');
-    setText(getRandomText());
+    setText(randomPassage(nextLanguage));
+    setStats({ wpm: 0, accuracy: 0, errors: 0, consistency: 0 });
     setShowResults(false);
     typingEngine.reset();
   };
@@ -149,21 +160,16 @@ export default function Practice() {
   }, [addResult, examConfig, examMode, isActive, language]);
 
 
-  // Timer
+  // Timer: derived from a deadline so throttled background tabs do not drift.
   useEffect(() => {
-    let interval: ReturnType<typeof setInterval>;
-    
-    if (isActive && !isPaused && timeLeft > 0) {
-      interval = setInterval(() => {
-        setTimeLeft(prev => prev - 1);
-      }, 1000);
-    } else if (timeLeft === 0 && isActive) {
-      // Finishing is a timer-driven side effect and must run when the countdown reaches zero.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      handleFinish();
-    }
+    if (!isActive || isPaused) return;
+    const interval = setInterval(() => {
+      const remaining = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
+      setTimeLeft(remaining);
+      if (remaining === 0) handleFinish();
+    }, 250);
     return () => clearInterval(interval);
-  }, [handleFinish, isActive, isPaused, timeLeft]);
+  }, [handleFinish, isActive, isPaused]);
 
 
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -172,7 +178,7 @@ export default function Practice() {
     // Exam sessions are time-based: append another passage instead of ending
     // early when the current passage is completed.
     if (examMode && newText.length >= text.length) {
-      const nextPassage = getRandomText();
+      const nextPassage = ` ${randomPassage(language)}`;
       typingEngine.appendText(nextPassage);
       setText(currentText => currentText + nextPassage);
     }
@@ -250,7 +256,7 @@ export default function Practice() {
           {/* Language Toggle */}
           <div className="flex items-center gap-1 bg-white dark:bg-slate-800 rounded-xl p-1 shadow-sm border border-slate-200 dark:border-slate-700">
             <button
-              onClick={() => { setLanguage('english'); resetTest(); }}
+              onClick={() => { setLanguage('english'); resetTest(duration, 'english'); }}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 language === 'english'
                   ? 'bg-indigo-600 text-white shadow-md'
@@ -262,7 +268,7 @@ export default function Practice() {
               <span className="sm:hidden">EN</span>
             </button>
             <button
-              onClick={() => { setLanguage('hindi'); resetTest(); }}
+              onClick={() => { setLanguage('hindi'); resetTest(duration, 'hindi'); }}
               className={`flex items-center gap-2 px-3 sm:px-4 py-2 rounded-lg text-sm font-medium transition-all ${
                 language === 'hindi'
                   ? 'bg-orange-500 text-white shadow-md'
@@ -279,6 +285,7 @@ export default function Practice() {
           <div className="relative">
             <select
               disabled={Boolean(examMode)}
+              aria-label="Test duration"
               value={duration}
               onChange={(e) => { const nextDuration = Number(e.target.value) as Duration; setDuration(nextDuration); resetTest(nextDuration); }}
               className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 sm:px-4 py-2.5 pr-10 text-sm font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
@@ -297,6 +304,7 @@ export default function Practice() {
             <div className="relative">
               <select
                 value={hindiKeyboardLayout}
+                aria-label="Hindi keyboard layout"
                 onChange={(e) => setHindiKeyboardLayout(e.target.value as HindiKeyboardLayout)}
                 className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 sm:px-4 py-2.5 pr-10 text-sm font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
               >
@@ -310,26 +318,11 @@ export default function Practice() {
             </div>
           )}
 
-          {/* Font Select */}
-          {language === 'hindi' && (
-            <div className="relative">
-              <select
-                value={fontType}
-                onChange={(e) => setFontType(e.target.value as FontType)}
-                className="appearance-none bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl px-3 sm:px-4 py-2.5 pr-10 text-sm font-medium text-slate-700 dark:text-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-              >
-                <option value="unicode">Unicode (Mangal)</option>
-                <option value="krutidev-010">KrutiDev 010</option>
-                <option value="krutidev-016">KrutiDev 016</option>
-                <option value="devlys">DevLys</option>
-              </select>
-              <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400 pointer-events-none" />
-            </div>
-          )}
-
           {/* Keyboard Toggle */}
           <button
             onClick={() => setShowKeyboard(!showKeyboard)}
+            aria-label="Toggle on-screen keyboard"
+            aria-pressed={showKeyboard}
             className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-medium transition-all ${
               showKeyboard
                 ? 'bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300'
@@ -340,6 +333,18 @@ export default function Practice() {
             <span className="hidden sm:inline">Keyboard</span>
           </button>
         </div>
+
+        {language === 'hindi' && (
+          <p className="text-center text-xs text-amber-700 dark:text-amber-300 mb-4">
+            The layout menu changes the on-screen reference only. Type using your device's Hindi (Unicode) input method.
+          </p>
+        )}
+
+        {examConfig && (
+          <p className="text-center text-sm font-medium text-indigo-700 dark:text-indigo-300 mb-4">
+            Practice benchmark: {examConfig.minWpm} WPM and {examConfig.minAccuracy}% accuracy (not an official exam)
+          </p>
+        )}
 
         {/* Stats Panel */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
@@ -393,6 +398,13 @@ export default function Practice() {
             ref={inputRef}
             value={typedText}
             onChange={handleChange}
+            onPaste={(e) => e.preventDefault()}
+            onDrop={(e) => e.preventDefault()}
+            aria-label="Typing input"
+            spellCheck={false}
+            autoComplete="off"
+            autoCorrect="off"
+            autoCapitalize="off"
             disabled={!isActive || isPaused}
             placeholder={isActive ? 'Start typing...' : 'Click Start to begin'}
             className="w-full p-4 sm:p-6 rounded-2xl bg-slate-100 dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-700 focus:border-indigo-500 dark:focus:border-indigo-400 focus:ring-0 outline-none resize-none text-base sm:text-lg font-mono text-slate-800 dark:text-white placeholder-slate-400 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
@@ -458,7 +470,7 @@ export default function Practice() {
                   <Keyboard className="w-5 h-5 text-indigo-600" />
                   {language === 'english' ? 'English Keyboard' : 'हिंदी कीबोर्ड'}
                 </h3>
-                <span className="text-xs text-slate-500">{fontNames[fontType]}</span>
+                <span className="text-xs text-slate-500">Unicode</span>
               </div>
               <VisualKeyboard currentKey={currentKey} showFingerGuide={true} />
             </motion.div>
@@ -479,8 +491,16 @@ export default function Practice() {
                 initial={{ scale: 0.9, opacity: 0 }}
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.9, opacity: 0 }}
-                className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Test results"
+                className="bg-white dark:bg-slate-800 rounded-3xl p-6 sm:p-8 max-w-md w-full max-h-full overflow-y-auto shadow-2xl"
               >
+                {examConfig && (
+                  <p role="status" className="text-center font-semibold mb-3 text-slate-700 dark:text-slate-200">
+                    {stats.wpm >= examConfig.minWpm && stats.accuracy >= examConfig.minAccuracy ? 'Practice benchmark met' : 'Practice benchmark not met'}
+                  </p>
+                )}
                 <h2 className="text-2xl font-bold text-center text-slate-800 dark:text-white mb-6">
                   Practice Complete! 🎉
                 </h2>

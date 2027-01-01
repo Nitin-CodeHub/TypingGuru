@@ -1,9 +1,7 @@
-import { useRef } from 'react';
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { 
   Award, 
-  Download, 
   Printer, 
   Trophy,
   Calendar,
@@ -14,7 +12,8 @@ import { useApp } from '../context/AppContext';
 
 export default function Results() {
   const { progress } = useApp();
-  const certificateRef = useRef<HTMLDivElement>(null);
+  // The certificate describes one real test: the fastest saved one.
+  const best = [...progress.results].sort((a, b) => b.wpm - a.wpm)[0];
 
   const handlePrint = () => {
     window.print();
@@ -176,15 +175,6 @@ export default function Results() {
                     
                     <div className="mt-3 pt-3 border-t border-slate-100 dark:border-slate-700 flex items-center justify-between">
                       <span className={`text-xs ${grade.color}`}>{grade.message}{result.examType && result.examPassed !== undefined ? ` · ${result.examPassed ? 'Practice benchmark met' : 'Practice benchmark not met'}` : ''}</span>
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={handlePrint}
-                          className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-300 text-xs font-medium hover:bg-slate-200 dark:hover:bg-slate-600 transition-colors"
-                        >
-                          <Printer className="w-3 h-3" />
-                          Print
-                        </button>
-                      </div>
                     </div>
                   </motion.div>
                 );
@@ -196,11 +186,10 @@ export default function Results() {
         {/* Certificate Preview */}
         {progress.results.length > 0 && (
           <motion.div
-            ref={certificateRef}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="mt-8 bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border-4 border-double border-indigo-200 dark:border-indigo-800 shadow-xl print:shadow-none"
+            className="certificate mt-8 bg-white dark:bg-slate-800 rounded-2xl p-6 sm:p-8 border-4 border-double border-indigo-200 dark:border-indigo-800 shadow-xl print:shadow-none"
           >
             <div className="text-center">
               <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 mb-4">
@@ -225,32 +214,26 @@ export default function Results() {
                 </p>
                 <div className="flex items-center justify-center gap-6 mb-4">
                   <div>
-                    <div className="text-2xl font-bold text-indigo-600">{progress.bestWpm}</div>
+                    <div className="text-2xl font-bold text-indigo-600">{best?.wpm}</div>
                     <div className="text-xs text-slate-500">WPM</div>
                   </div>
                   <div>
-                    <div className="text-2xl font-bold text-emerald-600">{progress.averageAccuracy}%</div>
+                    <div className="text-2xl font-bold text-emerald-600">{best?.accuracy}%</div>
                     <div className="text-xs text-slate-500">Accuracy</div>
                   </div>
                 </div>
                 <div className="text-xs text-slate-500">
-                  Date: {new Date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
+                  Date: {new Date(best.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' })}
                 </div>
               </div>
               
-              <div className="mt-6 flex items-center justify-center gap-3">
+              <div className="mt-6 flex items-center justify-center gap-3 print:hidden">
                 <button
                   onClick={handlePrint}
                   className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-semibold text-sm hover:scale-105 transition-all"
                 >
                   <Printer className="w-4 h-4" />
-                  Print Certificate
-                </button>
-                <button
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-white dark:bg-slate-700 text-slate-700 dark:text-white font-semibold text-sm border border-slate-200 dark:border-slate-600 hover:scale-105 transition-all"
-                >
-                  <Download className="w-4 h-4" />
-                  Download PDF
+                  Print / Save as PDF
                 </button>
               </div>
             </div>

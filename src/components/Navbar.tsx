@@ -12,8 +12,8 @@ import {
   Home, 
   BookOpen, 
   FileText,
-  Wrench
-} from 'lucide-react';
+  Wrench,
+  } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 
 const navItems = [

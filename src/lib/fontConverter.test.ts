@@ -32,3 +32,13 @@ describe('font conversion utilities', () => {
     expect(transliterateToHindi('xyz!')).toContain('!');
   });
 });
+
+describe('transliterateToHindi words', () => {
+  it.each([
+    ['namaste', 'नमस्ते'],
+    ['kaise ho', 'कैसे हो'],
+    ['dhanyavaad', 'धन्यवाद'],
+    ['mera naam', 'मेरा नाम'],
+    ['hari', 'हरि'],
+  ])('%s -> %s', (input, expected) => expect(transliterateToHindi(input)).toBe(expected));
+});
