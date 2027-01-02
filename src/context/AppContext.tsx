@@ -1,5 +1,6 @@
 /* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { calculateStreak, toDateKey } from '../lib/progress';
 
 type Theme = 'light' | 'dark';
 type Language = 'english' | 'hindi';
@@ -97,7 +98,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const saved = localStorage.getItem('typeguru-progress');
       if (saved) {
         try {
-          return JSON.parse(saved);
+          const parsed = JSON.parse(saved);
+          // Ignore stored data of the wrong shape instead of crashing pages.
+          if (!Array.isArray(parsed?.results)) return defaultProgress;
+          return { ...defaultProgress, ...parsed, weeklyData: Array.isArray(parsed.weeklyData) ? parsed.weeklyData : [] };
         } catch {
           return defaultProgress;
         }
@@ -194,25 +198,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
       {children}
     </AppContext.Provider>
   );
-}
-
-function toDateKey(date: Date): string {
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-function calculateStreak(lastPractice: string | null, previousStreak: number, today: string): number {
-  if (!lastPractice) return 1;
-  // Older versions stored a full ISO timestamp; normalize both formats.
-  const lastDate = lastPractice.includes('T') ? toDateKey(new Date(lastPractice)) : lastPractice;
-  const yesterdayDate = new Date(`${today}T12:00:00`);
-  yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-  const yesterday = toDateKey(yesterdayDate);
-  if (lastDate === today) return Math.max(1, previousStreak);
-  if (lastDate === yesterday) return Math.max(1, previousStreak) + 1;
-  return 1;
 }
 
 export function useApp() {

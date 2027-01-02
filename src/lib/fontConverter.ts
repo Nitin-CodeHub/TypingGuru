@@ -121,37 +121,69 @@ const transliterationMap: Record<string, string> = {
   ' ': ' ', '\n': '\n'
 };
 
-// Transliterate English to Hindi
+// Matras (vowel signs) that follow a consonant. A lone "a" is the inherent vowel.
+const matraMap: Record<string, string> = {
+  'a': '', 'aa': 'ा', 'A': '', 'i': 'ि', 'I': 'ी', 'ii': 'ी', 'ee': 'ी',
+  'u': 'ु', 'U': 'ू', 'uu': 'ू', 'oo': 'ू', 'e': 'े', 'E': 'े',
+  'ai': 'ै', 'ei': 'ै', 'o': 'ो', 'O': 'ो', 'au': 'ौ', 'ou': 'ौ'
+};
+
+const independentVowels: Record<string, string> = {
+  'a': 'अ', 'A': 'अ', 'aa': 'आ', 'i': 'इ', 'I': 'ई', 'ii': 'ई', 'ee': 'ई',
+  'u': 'उ', 'U': 'ऊ', 'uu': 'ऊ', 'oo': 'ऊ', 'e': 'ए', 'E': 'ए',
+  'ai': 'ऐ', 'ei': 'ऐ', 'o': 'ओ', 'O': 'ओ', 'au': 'औ', 'ou': 'औ'
+};
+
+// Sequences in the raw map that are really a consonant plus vowel, or two sounds.
+const ambiguous = new Set(['ny', 'NY', 'ri', 'RI', 'am', 'AM', 'an', 'AN', 'ah', 'AH']);
+const consonant = /^[क-ह]/;
+
+// Longest match at position i, preferring the typed case over lowercase.
+function match(map: Record<string, string>, text: string, i: number): [string, number] | null {
+  for (let len = 3; len >= 1; len--) {
+    const part = text.slice(i, i + len);
+    if (part.length < len || ambiguous.has(part)) continue;
+    const value = map[part] ?? map[part.toLowerCase()];
+    if (value !== undefined) return [value, len];
+  }
+  return null;
+}
+
+// Basic approximation of English-to-Hindi transliteration; output needs proofreading.
 export function transliterateToHindi(text: string): string {
   let result = '';
+  let afterConsonant = false;
   let i = 0;
-  
+
   while (i < text.length) {
-    let matched = false;
-    
-    // Try matching longest sequences first (4 chars, then 3, 2, 1)
-    for (let len = 4; len >= 1; len--) {
-      const substr = text.substring(i, i + len);
-      const lowerSubstr = substr.toLowerCase();
-      
-      if (transliterationMap[substr] || transliterationMap[lowerSubstr]) {
-        result += transliterationMap[substr] || transliterationMap[lowerSubstr];
-        i += len;
-        matched = true;
-        break;
+    if (afterConsonant) {
+      // A word-final "a" is written as a long vowel (aapka -> आपका).
+      if (text[i].toLowerCase() === 'a' && !/[a-z]/i.test(text[i + 1] ?? '')) {
+        result += 'ा';
+        afterConsonant = false;
+        i++;
+        continue;
+      }
+      const matra = match(matraMap, text, i);
+      if (matra) {
+        result += matra[0];
+        i += matra[1];
+        afterConsonant = false;
+        continue;
       }
     }
-    
-    if (!matched) {
-      result += text[i];
-      i++;
-    }
+    const found = match(independentVowels, text, i) ?? match(transliterationMap, text, i);
+    const value = found ? found[0] : text[i];
+    const isConsonant = consonant.test(value);
+    if (afterConsonant && isConsonant) result += '्';
+    result += value;
+    afterConsonant = isConsonant;
+    i += found ? found[1] : 1;
   }
-  
+
   return result;
 }
 
-// Font types
 export type FontType = 'unicode' | 'krutidev-010' | 'krutidev-016' | 'devlys';
 
 export const fontNames: Record<FontType, string> = {
